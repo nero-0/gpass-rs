@@ -1,0 +1,31 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libfontconfig-dev libfreetype-dev libvulkan-dev
+      - name: Latest stable Rust (required by gpui)
+        run: |
+          rustup update stable
+          rustup default stable
+      - run: cargo build --release --locked
+      - uses: actions/upload-artifact@v7
+        with:
+          name: passgen-${{ runner.os }}
+          path: |
+            target/release/passgen
+            target/release/passgen.exe
+          if-no-files-found: error
